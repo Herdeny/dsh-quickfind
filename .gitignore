@@ -1,0 +1,15 @@
+node_modules/
+dist/
+*.tgz
+.DS_Store
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.log
+*.sqlite*
+*.db
+.dsh/
+.dsh-home/
+coverage/

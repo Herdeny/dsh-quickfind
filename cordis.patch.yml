@@ -1,0 +1,7 @@
+- id: session-query-sqlite
+  config:
+    path: ":memory:"
+    openAt: first-search
+- insert:
+    - id: dsh-quickfind
+      name: dsh-quickfind
