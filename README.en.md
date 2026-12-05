@@ -9,15 +9,23 @@
 
 **Find old chats without remembering the exact words.** Quickfind is a local search plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) Desktop.
 
-![Quickfind demo: highlight and navigate matches inside one chat, then search titles, messages, and related conversations](docs/images/quickfind-demo.gif)
+![Quickfind demo: highlight and navigate matches inside one chat, then search titles, messages, and related conversations](docs/images/quickfind-demo.en.gif)
 
 *Fictional chats in the demo: Cmd+F moves between matches; Cmd+Option+Shift+F opens global search to find an earlier conversation about wording an email.*
 
 ## What it does
 
-- **Find inside a chat.** Press `Cmd+F` / `Ctrl+F` or click the magnifier in the chat header. Type to jump to the first match, use `Enter` / `Shift+Enter` to move between matches, or `Esc` to dismiss. The find bar can load older messages.
-- **Search across chats.** Click the magnifier beside the DeepSeek wordmark or press `Cmd+Option+Shift+F` (`Ctrl+Alt+Shift+F` on Windows / Linux). Search both titles and messages, including approximate matches. Results show snippets and workspace labels; use the arrow keys and Enter to open one.
-- **Search in your own words.** Exact matches appear first; the bundled offline BGE model adds related matches in the background. For example, a query about sounding pushy can find the chat where you softened the wording of an email. Quickfind does not upload your chats or require an extra API key.
+- **Find inside a chat.** Use `Cmd+F` / `Ctrl+F` or the magnifier in the chat header. Type to highlight and jump to the first match; use `Enter` / `Shift+Enter` to move between matches, or `Esc` or a click outside to dismiss. The find bar can load older messages.
+- **Search across chats.** Click the magnifier beside the DeepSeek wordmark or press `Cmd+Option+Shift+F` (`Ctrl+Alt+Shift+F` on Windows / Linux). Search titles and messages together, with highlighted snippets and workspace names. The empty search box shows recent chats; use the arrow keys and Enter to open one.
+- **Find through typos.** Missing a letter or swapping two characters doesn't have to stop your search. Try `meting` to find `meeting`.
+- **Search by intent or meaning.** Local intent matching and an offline BGE model find related conversations even when the wording differs. For example, “how do I ask without sounding pushy” finds an earlier chat about softening an email.
+- **Pinyin search (development build).** In global search, use `huiyijilu` or `hyjl` to find 会议记录 (meeting notes). In-chat Find also supports single-character pinyin, such as `zhou` for 周. This feature is not yet in the public download.
+
+## Why use Quickfind?
+
+- **Quick to respond.** Exact matches appear first. Open a result while offline semantic matches are still being added.
+- **Lightweight and built in.** Search with familiar shortcuts or magnifiers. No extra app, background service, or separate model download.
+- **Your chats stay on your device.** Quickfind does not upload chats or queries and doesn't require an extra API key.
 
 ## Install
 
