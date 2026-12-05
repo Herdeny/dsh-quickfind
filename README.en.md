@@ -2,12 +2,12 @@
 
 [![Latest release](https://img.shields.io/github/v/release/Herdeny/dsh-quickfind?label=release)](https://github.com/Herdeny/dsh-quickfind/releases/latest)
 [![Tests](https://github.com/Herdeny/dsh-quickfind/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Herdeny/dsh-quickfind/actions/workflows/test.yml)
-![Verified on macOS with DSH 0.2.2-rc.5](https://img.shields.io/badge/verified-macOS%20%7C%20DSH%200.2.2--rc.5-2563eb)
+![macOS, Windows and Linux](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-2563eb)
 [![MIT License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 [简体中文](README.md) · [Download](https://github.com/Herdeny/dsh-quickfind/releases/latest) · [Install](#install)
 
-**Find old chats without remembering the exact words.** Quickfind is a local search plugin for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) Desktop.
+**Find old chats without remembering the exact words.** Quickfind is a local search plugin for the [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness) desktop and local Web interfaces.
 
 ![Quickfind demo: highlight and navigate matches inside one chat, then search titles, messages, and related conversations](docs/images/quickfind-demo.en.gif)
 
@@ -16,10 +16,10 @@
 ## What it does
 
 - **Find inside a chat.** Use `Cmd+F` / `Ctrl+F` or the magnifier in the chat header. Type to highlight and jump to the first match; use `Enter` / `Shift+Enter` to move between matches, or `Esc` or a click outside to dismiss. The find bar can load older messages.
-- **Search across chats.** Click the magnifier beside the DeepSeek wordmark or press `Cmd+Option+Shift+F` (`Ctrl+Alt+Shift+F` on Windows / Linux). Search titles and messages together, with highlighted snippets and workspace names. The empty search box shows recent chats; use the arrow keys and Enter to open one.
+- **Search across chats.** Click the magnifier beside the DeepSeek wordmark or press `Cmd+Option+Shift+F` (`Ctrl+Alt+Shift+F` in Windows / Linux desktop shells). Search titles and messages together, with highlighted snippets and workspace names. The empty search box shows recent chats; use the arrow keys and Enter to open one.
 - **Find through typos.** Missing a letter or swapping two characters doesn't have to stop your search. Try `meting` to find `meeting`.
 - **Search by intent or meaning.** Local intent matching and an offline BGE model find related conversations even when the wording differs. For example, “how do I ask without sounding pushy” finds an earlier chat about softening an email.
-- **Pinyin search (development build).** In global search, use `huiyijilu` or `hyjl` to find 会议记录 (meeting notes). In-chat Find also supports single-character pinyin, such as `zhou` for 周. This feature is not yet in the public download.
+- **Pinyin search.** In global search, use `huiyijilu` or `hyjl` to find 会议记录 (meeting notes). In-chat Find also supports single-character pinyin, such as `zhou` for 周. Global pinyin search matches at least two Chinese characters.
 
 ## Why use Quickfind?
 
@@ -29,23 +29,40 @@
 
 ## Install
 
-Verified on macOS with DeepSeek Harness Desktop 0.2.2-rc.5.
+Download the `dsh-quickfind-*.tgz` package from the [latest release](https://github.com/Herdeny/dsh-quickfind/releases/latest). Replace the example path below with the downloaded file. Requires DSH 0.2.2-rc.5 or a compatible 0.2.x version.
 
-1. Download the `dsh-quickfind-*.tgz` package from the [latest release](https://github.com/Herdeny/dsh-quickfind/releases/latest).
-2. In a terminal, replace `downloaded-filename.tgz` with your actual filename and adjust the folder if needed:
+| Platform | Install profile | Search shortcuts and controls |
+| --- | --- | --- |
+| macOS native Desktop | `desktop` | `Cmd+F` finds in chat; `Cmd+Option+Shift+F` opens global search |
+| Windows native Desktop | `desktop` | `Ctrl+F` finds in chat; `Ctrl+Alt+Shift+F` opens global search |
+| Linux local Web | `web` | Use the two magnifiers; the browser keeps `Ctrl+F` |
 
-   ```sh
-   dsh plugin --profile desktop add "$HOME/Downloads/downloaded-filename.tgz"
-   ```
+**macOS**: Run in a terminal:
 
-   On macOS, if `dsh` is not on your PATH, use the command bundled with the desktop app:
+```sh
+dsh plugin --profile desktop add "$HOME/Downloads/downloaded-filename.tgz"
+```
 
-   ```sh
-   "/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh" \
-     plugin --profile desktop add "$HOME/Downloads/downloaded-filename.tgz"
-   ```
+If `dsh` is not on PATH, replace it with `"/Applications/DeepSeek Harness.app/Contents/Resources/runtime/cli/bin/dsh"`. Fully quit with `Cmd+Q`, then reopen DSH.
 
-3. Fully quit and reopen DSH (`Cmd+Q` on macOS).
+**Windows**: Run in PowerShell:
+
+```powershell
+dsh plugin --profile desktop add "$HOME/Downloads/downloaded-filename.tgz"
+```
+
+If `dsh` is not on PATH, use the [launcher bundled with the official Desktop app](https://github.com/deepseek-ai/deepseek-harness/blob/dsh-v0.2.2-rc.5/apps/desktop/README.md): replace `dsh` with `& "<DSH install folder>\resources\runtime\cli\bin\dsh.cmd"`. Quit DSH from the system tray and reopen it; closing the main window may only hide it.
+
+**Linux**: Set up the [official DSH CLI](https://github.com/deepseek-ai/deepseek-harness#run-from-npm), install into the `web` profile and start the local interface:
+
+```sh
+dsh plugin --profile web add "$HOME/Downloads/downloaded-filename.tgz"
+dsh web
+```
+
+Open the local URL shown by DSH. The sidebar magnifier opens global search; the chat-header magnifier finds text in the current chat. A Linux desktop wrapper using the same DSH client can try the `desktop` profile and the Windows key bindings; third-party wrappers are not verified.
+
+**Verification:** macOS Desktop is tested on-device. Windows and Linux go through OS-specific CI tests for search, shortcuts, the npm package, and offline model inference. The native Windows window and third-party Linux desktop wrappers have not been tested on-device.
 
 ## Privacy and search scope
 
@@ -53,7 +70,7 @@ Search runs locally. Quickfind uses DSH’s authenticated local search channel. 
 
 - Exact queries use DSH’s built-in message index. The additional index covers up to 500 recent conversations and 180 text messages per conversation. Semantic search checks up to 1,400 representative passages.
 - Opening a global result starts Find inside that chat. If a phrase occurs more than once, it can land on a different occurrence from the snippet.
-- Other platforms and DSH versions are not fully tested. The model warms up in the background on first use.
+- The model warms up in the background on first use.
 
 ## Development and feedback
 

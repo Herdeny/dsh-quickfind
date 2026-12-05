@@ -1,6 +1,6 @@
 {
   "name": "dsh-quickfind",
-  "version": "0.4.0",
+  "version": "0.5.2",
   "description": "Keyboard-first local conversation search for DeepSeek Harness",
   "type": "module",
   "main": "./index.js",
@@ -20,7 +20,8 @@
     "src/semantic-worker-client.mjs",
     "vendor/",
     "src/evidence.mjs",
-    "README.en.md"
+    "README.en.md",
+    "src/pinyin.mjs"
   ],
   "engines": {
     "dsh": ">=0.2.2-rc.5 <0.3.0-0",
@@ -29,7 +30,8 @@
   "scripts": {
     "build": "node scripts/build.mjs",
     "check": "node scripts/build.mjs --check && node --check client.js",
-    "test": "node --test"
+    "test": "node --test",
+    "smoke:pack": "node scripts/smoke-pack.mjs"
   },
   "dsh": {
     "manifestVersion": 1,

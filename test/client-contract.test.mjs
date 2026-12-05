@@ -20,13 +20,21 @@ function plugin(chatVisible){
  exported.apply(ctx)
  return {handlers,entries,listeners,focusCount:()=>focusCount,overlay:()=>entries.get('dsh-quickfind.overlay')()}
 }
-test('registers a desktop-only Cmd/Ctrl+F command and both native surface entries',()=>{
+test('registers desktop shortcuts and browser-safe defaults without taking over browser Find',()=>{
  const {handlers,entries}=plugin(true)
  const f=handlers.get('dsh-quickfind.find')
  assert.equal(f.defaults['desktop:macos'].code,'KeyF')
  assert.equal(f.defaults['desktop:macos'].modifiers.join(' '),'primary')
  assert.equal(f.defaults['desktop:windows'].modifiers.join(' '),'primary')
- assert.equal(f.defaults['web:macos'],undefined)
+ assert.equal(f.defaults['desktop:linux'].modifiers.join(' '),'primary')
+ assert.equal(f.defaults['web:macos'].modifiers.join(' '),'primary alt')
+ assert.equal(f.defaults['web:windows'].modifiers.join(' '),'primary alt')
+ assert.equal(f.defaults['web:linux'],undefined)
+ const global=handlers.get('dsh-quickfind.global')
+ assert.equal(global.defaults['desktop:windows'].modifiers.join(' '),'primary alt shift')
+ assert.equal(global.defaults['desktop:linux'].modifiers.join(' '),'primary alt shift')
+ assert.equal(global.defaults['web:windows'].modifiers.join(' '),'primary alt shift')
+ assert.equal(global.defaults['web:linux'],undefined)
  assert.equal(entries.has('dsh-quickfind.find'),true)
  assert.equal(typeof handlers.get('dsh-quickfind.global').resolve,'function')
 })

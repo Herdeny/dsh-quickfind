@@ -1,3 +1,4 @@
+import {createPinyinIndex,parsePinyinQuery} from './src/pinyin.mjs'
 import {makeDoc,searchDocs} from './src/rank.mjs'
 import {createSemanticSearch,effectiveQuery} from './src/semantic.mjs'
 export const name='dsh-quickfind'
@@ -24,6 +25,7 @@ export function publicMessages(snapshot){
 export function createIndex(service, opts={}) {
  const policy={...limits,...opts}, entries=new Map(), changed=new Set()
  const semantic=opts.semantic??createSemanticSearch()
+ const pinyin=createPinyinIndex(opts.pinyin)
  let revision=0
  let pending, last=0, ended=false, charCount=0, limited=false, failed=0, dirty=false
  async function refresh(){
@@ -74,7 +76,7 @@ export function createIndex(service, opts={}) {
  }
  return {
   invalidate(id){if(id)changed.add(id);dirty=true},
-  dispose(){ended=true;entries.clear();semantic.dispose()},
+  dispose(){ended=true;entries.clear();semantic.dispose();pinyin.dispose()},
   async lookup(q,signal){
    if(!ended&&!pending&&(dirty||!last||now()-last>20_000)){
     pending=refresh().catch(()=>{failed++;last=now()}).finally(()=>{pending=undefined})
@@ -82,8 +84,11 @@ export function createIndex(service, opts={}) {
    if(pending)await Promise.race([pending,sleep(175)])
    signal?.throwIfAborted()
    const docs=[...entries.values()].flatMap(v=>v.docs)
-   const lexical=searchDocs(q,docs,24)
-   if(!effectiveQuery(q))return {items:lexical,building:!!pending,limited,failed}
+   const phonetic=parsePinyinQuery(q)
+   if(phonetic)pinyin.sync(docs,revision)
+   const pinyinBuilding=!!phonetic&&pinyin.building, capped=limited||!!phonetic&&pinyin.limited
+   const lexical=searchDocs(q,docs,24,phonetic?pinyin.read:undefined)
+   if(!effectiveQuery(q))return {items:lexical,building:!!pending||pinyinBuilding,pinyinBuilding,limited:capped,failed}
    semantic.sync(docs,revision)
    const related=semantic.lookup(q)
    const bySession=new Map(lexical.map(x=>[x.sessionId,x]))
@@ -92,7 +97,7 @@ export function createIndex(service, opts={}) {
     if(!a||hit.score>a.score)bySession.set(hit.sessionId,hit)
    }
    const ordered=[...bySession.values()].sort((a,b)=>b.score-a.score||b.time-a.time)
-   return {items:ordered.slice(0,24),building:!!pending||related.building,limited,failed}
+   return {items:ordered.slice(0,24),building:!!pending||pinyinBuilding||related.building,pinyinBuilding,limited:capped,failed}
   },
  }
 }

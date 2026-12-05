@@ -1,12 +1,13 @@
 // Current DSH 0.2.2 exposes brand slots inside its own brand element, not
 // beside it. Add a real sibling button; never replace the brand or nest a button.
 export function brandSearchButton({document,Observer,open,label,iconLabel,requestFrame,cancelFrame}){
- const mark='[data-window-drag][class*="_logoRow"]'
+ // Window-drag attributes are optional across desktop and browser shells.
+ const mark='[class*="_logoRow"]'
  const identity='[class*="_brandIdentity"]'
  const button=document.createElement('button')
  button.type='button';button.className='dq-button dq-brand-trigger'
  button.dataset.dqTrigger='global'
- const syncLabel=()=>{button.title=label();button.setAttribute('aria-label',label());button.setAttribute('aria-keyshortcuts',iconLabel())}
+ const syncLabel=()=>{button.title=label();button.setAttribute('aria-label',label());const keys=iconLabel();if(keys)button.setAttribute('aria-keyshortcuts',keys);else button.removeAttribute('aria-keyshortcuts')}
  syncLabel()
  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg')
  for(const [k,v] of Object.entries({viewBox:'0 0 24 24',width:'17',height:'17',fill:'none',stroke:'currentColor','stroke-width':'1.8','aria-hidden':'true'}))svg.setAttribute(k,v)
@@ -20,7 +21,7 @@ export function brandSearchButton({document,Observer,open,label,iconLabel,reques
  const mount=()=>{
   job=0
   const rows=[...document.querySelectorAll(mark)]
-  const row=rows.find(el=>el.querySelector(identity))
+  const row=rows.find(el=>el.querySelector(identity)&&(!el.getClientRects||el.getClientRects().length>0))
   if(!row){button.remove();mounted=null;return}
   if(button.parentElement!==row)row.append(button)
   mounted=row

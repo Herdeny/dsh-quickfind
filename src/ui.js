@@ -2,8 +2,8 @@ const React = require('react')
 const {createElement:h,useState,useEffect,useLayoutEffect,useRef,useSyncExternalStore}=React
 const inject=['slots','shortcuts','sessions','uiWorkspace']
 const labels={
- zh:{find:'会话内查找',global:'全局搜索',search:'搜索标题或正文…',inside:'查找当前会话…',nothing:'没有匹配',more:'加载更早消息',waiting:'正在搜正文…',indexing:'正在补充本地语义结果，可先选已有结果',limited:'本地匹配覆盖近期聊天',exact:'正文',fuzzy:'近似',intent:'意图',semantic:'语义',unavailable:'正文搜索暂不可用，仍可搜标题',prev:'上一处',next:'下一处',close:'关闭',older:'只搜索已加载的消息',recent:'最近聊天',chats:'聊天',defaultWorkspace:'默认工作区',title:'命中标题',limit:'仅显示前 20 条',nextHint:'↑ ↓ 选择　↵ 打开　Esc 关闭'},
- en:{find:'Find in conversation',global:'Search conversations',search:'Search titles or messages…',inside:'Find in this conversation…',nothing:'No matches',more:'Load older messages',waiting:'Searching messages…',indexing:'Adding local semantic results; early results are ready to use',limited:'Local matching covers recent history',exact:'Message',fuzzy:'Fuzzy',intent:'Intent',semantic:'Semantic',unavailable:'Message search unavailable; titles still work',prev:'Previous match',next:'Next match',close:'Close',older:'Searching loaded messages',recent:'Recent chats',chats:'Chats',defaultWorkspace:'Default workspace',title:'Title match',limit:'Showing the first 20 results',nextHint:'↑ ↓ select    ↵ open    Esc close'}
+ zh:{find:'会话内查找',global:'全局搜索',search:'搜索标题或正文…',inside:'查找当前会话…',nothing:'没有匹配',more:'加载更早消息',waiting:'正在搜正文…',indexing:'正在补充本地语义结果，可先选已有结果',limited:'本地匹配覆盖近期聊天',exact:'正文',fuzzy:'近似',intent:'意图',semantic:'语义',pinyin:'拼音',phoneticPending:'正在补充拼音结果，可先选已有结果',unavailable:'正文搜索暂不可用，仍可搜标题',prev:'上一处',next:'下一处',close:'关闭',older:'只搜索已加载的消息',recent:'最近聊天',chats:'聊天',defaultWorkspace:'默认工作区',title:'命中标题',limit:'仅显示前 20 条',nextHint:'↑ ↓ 选择　↵ 打开　Esc 关闭'},
+ en:{find:'Find in conversation',global:'Search conversations',search:'Search titles or messages…',inside:'Find in this conversation…',nothing:'No matches',more:'Load older messages',waiting:'Searching messages…',indexing:'Adding local semantic results; early results are ready to use',limited:'Local matching covers recent history',exact:'Message',fuzzy:'Fuzzy',intent:'Intent',semantic:'Semantic',pinyin:'Pinyin',phoneticPending:'Adding pinyin results; early results are ready to use',unavailable:'Message search unavailable; titles still work',prev:'Previous match',next:'Next match',close:'Close',older:'Searching loaded messages',recent:'Recent chats',chats:'Chats',defaultWorkspace:'Default workspace',title:'Title match',limit:'Showing the first 20 results',nextHint:'↑ ↓ select    ↵ open    Esc close'}
 }
 const T = () => labels[document.documentElement.lang.toLowerCase().startsWith('en')?'en':'zh']
 const flow='[data-chat-flow]'
@@ -24,9 +24,9 @@ function preview(text,q){
 function activeChat(){
  return [...document.querySelectorAll(flow)].find(el=>!el.closest(item)&&el.getClientRects().length>0)
 }
-function rangesIn(parent,q,max=2000){
+function rangesIn(parent,q,cache,max=2000){
  if(!parent||!q.trim())return []
- const result=[]
+ const result=[], sounds=[], phonetic=parsePinyinQuery(q,{minLetters:1});let budget=60_000
  for(const root of parent.querySelectorAll(item)){
   if(root.parentElement?.closest(item)||root.getAttribute('data-chat-flow-kind')==='turn-process')continue
   if(root.getClientRects().length===0)continue
@@ -36,14 +36,22 @@ function rangesIn(parent,q,max=2000){
   }})
   let n,text='';const chunks=[]
   while((n=walker.nextNode())){chunks.push([text.length,n]);text+=n.data}
-  for(const [a,b] of literalSpans(text,q)){
+  const literal=literalSpans(text,q)
+  let related=[]
+  if(phonetic&&!literal.length&&budget>0&&sounds.length<max){
+   const cap=Math.min(4000,budget,text.length);budget-=cap
+   let cached=cache.get(root)
+   if(!cached||cached.text!==text||cached.cap!==cap){cached={text,cap,index:compilePinyin(text,cap,{includeSingles:true})};cache.set(root,cached)}
+   related=pinyinSpans(cached.index,phonetic,{minFullSyllables:1,max:max-sounds.length}).sort((a,b)=>a[0]-b[0])
+  }
+  for(const [a,b] of literal.length?literal:related){
    const x=chunks.findLast(([i])=>i<=a), y=chunks.findLast(([i])=>i<b)
    if(!x||!y)continue
-   const r=document.createRange();r.setStart(x[1],a-x[0]);r.setEnd(y[1],b-y[0]);result.push(r)
+   const r=document.createRange();r.setStart(x[1],a-x[0]);r.setEnd(y[1],b-y[0]);(literal.length?result:sounds).push(r)
    if(result.length>=max)return result
   }
  }
- return result
+ return [...result,...sounds].slice(0,max)
 }
 function highlight(key,values){if(globalThis.CSS?.highlights&&globalThis.Highlight) CSS.highlights.set(key,new Highlight(...values))}
 function clear(key){globalThis.CSS?.highlights?.delete(key)}
@@ -71,6 +79,9 @@ function apply(ctx){
   const id='dsh-quickfind.'+mode
   const binding={code:'KeyF',modifiers:mods}
   const defaults=Object.fromEntries(['macos','windows','linux'].map(os=>['desktop:'+os,binding]))
+  // Leave the browser's plain Ctrl/Cmd+F untouched. Upstream's web:linux
+  // policy reserves most custom chords; the visible entry points still work.
+  for(const os of ['macos','windows'])defaults['web:'+os]=mode==='find'?{code:'KeyF',modifiers:['primary','alt']}:binding
   ctx.effect(()=>{
    try{return shortcuts.register({id,label:()=>T()[mode],aliases:[],regions:['page','editable'],modals:[],defaults,resolve:()=>{
     if(mode==='find'&&!activeChat())return {status:'pass'}
@@ -86,7 +97,7 @@ function apply(ctx){
  ctx.effect(()=>{
   if(typeof MutationObserver!=='function')return
   return brandSearchButton({document,Observer:MutationObserver,open:()=>toggle('global'),
-   label:()=>T().global,iconLabel:()=>shortcuts.platform==='macos'?'Meta+Alt+Shift+F':'Control+Alt+Shift+F',
+   label:()=>T().global,iconLabel:()=>shortcuts.runtime==='web'&&shortcuts.platform==='linux'?undefined:shortcuts.platform==='macos'?'Meta+Alt+Shift+F':'Control+Alt+Shift+F',
    requestFrame:requestAnimationFrame,cancelFrame:cancelAnimationFrame})
  },'quickfind sidebar brand search')
  function Seat(){
@@ -96,7 +107,7 @@ function apply(ctx){
  slots.inject('shell.overlay',()=>slots.register({name:'shell.overlay',id:'dsh-quickfind.overlay'},Seat))
  function Find({state}){
   const t=T(), [q,set]=useState(state.query),[draft,setDraft]=useState(state.query),[hits,setHits]=useState([]),[index,select]=useState(0),[busy,setBusy]=useState(false)
-  const input=useRef(null),panel=useRef(null),jumped=useRef(null),showError=useRef(false),composing=useRef(false)
+  const input=useRef(null),panel=useRef(null),jumped=useRef(null),showError=useRef(false),composing=useRef(false),pinyinCache=useRef(new WeakMap())
   useLayoutEffect(()=>{input.current?.focus();input.current?.select()},[])
   useEffect(()=>{
    const listener=e=>{
@@ -117,7 +128,7 @@ function apply(ctx){
    const scan=()=>{
     const root=activeChat()
     if(root!==observed){obs.disconnect();observed=root;if(root)obs.observe(root,{childList:true,subtree:true,characterData:true})}
-    const out=rangesIn(root,q);setHits(out);highlight('dq-hit',out)
+    const out=rangesIn(root,q,pinyinCache.current);setHits(out);highlight('dq-hit',out)
     if(out.length&&q.trim()&&!composing.current&&jumped.current!==q){
      if(jumpToRange(out[0])){jumped.current=q;select(0)}
     }
@@ -163,11 +174,11 @@ function apply(ctx){
    setHits([]);setStatus(query?'waiting':'')
    if(!query)return
    const controller=new AbortController()
-   let nativeHits=[],localHits=[],nativeOk=false,localOk=false,nativeDone=false,localDone=false,building=false,limited=false,retry
+   let nativeHits=[],localHits=[],nativeOk=false,localOk=false,nativeDone=false,localDone=false,building=false,pinyinBuilding=false,limited=false,retry
    const paint=()=>{
     if(controller.signal.aborted)return
     setHits([...localHits,...nativeHits])
-    setStatus(building?'indexing':!nativeDone||!localDone?'waiting':!localOk&&!nativeOk?'unavailable':limited?'limited':'')
+    setStatus(pinyinBuilding?'phoneticPending':building?'indexing':!nativeDone||!localDone?'waiting':!localOk&&!nativeOk?'unavailable':limited?'limited':'')
    }
    let attempt=0
    const local=async()=>{
@@ -177,10 +188,10 @@ function apply(ctx){
      const value=await result.json()
      if(controller.signal.aborted)return
      if(!Array.isArray(value.items))throw Error('Unexpected search response')
-     localOk=true;localHits=value.items;building=!!value.building;limited||=!!value.limited||value.failed>0
+     localOk=true;localHits=value.items;building=!!value.building;pinyinBuilding=!!value.pinyinBuilding;limited||=!!value.limited||value.failed>0
      if(building&&++attempt<40)retry=setTimeout(local,attempt>5?1000:420)
-     else if(building){limited=true;building=false}
-    }catch{building=false}
+     else if(building){limited=true;building=false;pinyinBuilding=false}
+    }catch{building=false;pinyinBuilding=false}
     finally{localDone=true;paint()}
    }
    const timer=setTimeout(()=>{
@@ -226,11 +237,11 @@ function apply(ctx){
    },h('div',{className:'dq-head'},icon(),h('input',{ref:input,value:q,maxLength:240,placeholder:t.search,'aria-label':t.global,role:'combobox','aria-autocomplete':'list','aria-controls':'dq-results','aria-expanded':true,'aria-activedescendant':rows.length?'dq-hit-'+active:undefined,onChange:e=>{set(e.target.value);setHits([]);pick(0)}}),button(t.close,'×',()=>close(),{className:'dq-button dq-dialog-close'})),
    h('div',{ref:list,id:'dq-results',role:'listbox',className:'dq-list'},
     rows.length?h('div',{className:'dq-muted dq-section-title'},query?t.chats:t.recent):null,
-    !rows.length&&status!=='waiting'&&status!=='indexing'?h('div',{className:'dq-muted'},t.nothing):null,
+    !rows.length&&status!=='waiting'&&status!=='indexing'&&status!=='phoneticPending'?h('div',{className:'dq-muted'},t.nothing):null,
     ...rows.map((row,i)=>h('div',{key:row.id,id:'dq-hit-'+i,role:'option','aria-selected':i===active,className:'dq-row',onMouseDown:e=>e.preventDefault(),onClick:()=>open(row)},
      bubble(),
-     h('div',{className:'dq-row-copy'},h('strong',null,preview(row.title,query)),
-      row.snippet?h('small',null,row.kind&&t[row.kind]&&row.kind!=='exact'?h('span',{className:'dq-kind'},t[row.kind]):null,preview(row.snippet,row.needle||query)):null),
+     h('div',{className:'dq-row-copy'},h('strong',null,preview(row.title,row.kind==='pinyin'&&!row.snippet?row.needle||query:query)),
+      row.snippet?h('small',null,row.kind&&t[row.kind]&&row.kind!=='exact'?h('span',{className:'dq-kind'},t[row.kind]):null,preview(row.snippet,row.needle||query)):row.kind==='pinyin'?h('small',null,t.pinyin+' · '+t.title):null),
      row.workspace&&row.workspace!==row.title?h('span',{className:'dq-workspace'},row.workspace==='default-workspace'?t.defaultWorkspace:row.workspace):null))),
    h('footer',{className:'dq-footer',role:'status'},status?t[status]:t.nextHint)))
  }

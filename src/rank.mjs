@@ -1,4 +1,5 @@
 import {actionFocus,actionEvidence,greetingOnly} from './evidence.mjs'
+import {parsePinyinQuery,pinyinSpans} from './pinyin.mjs'
 import { normal, closeness, literalSpans } from './search.mjs'
 
 const groups = [
@@ -127,10 +128,17 @@ function snippet(text,needle) {
  const start=match?Math.max(0,match[0]-48):0,end=Math.min(text.length,start+194)
  return (start?'…':'')+text.slice(start,end).replace(/\s+/gu,' ')+(end<text.length?'…':'')
 }
-export function searchDocs(query,docs,limit=20){
- const q=makeQuery(query), top=new Map()
+export function searchDocs(query,docs,limit=20,readPinyin){
+ const q=makeQuery(query), top=new Map(), phonetic=readPinyin&&parsePinyinQuery(query)
  for(const d of docs) {
-  const hit=rank(q,d)
+  let hit=rank(q,d)
+  if(phonetic&&hit?.kind!=='exact'){
+   const [match]=pinyinSpans(readPinyin(d),phonetic,{minInitials:d.title?2:3,max:1})
+   if(match){
+    const score=match[2]==='full'?(d.title?194:181):(d.title?131:113)
+    if(!hit||score>hit.score)hit={kind:'pinyin',score,needle:d.text.slice(match[0],match[1])}
+   }
+  }
   if(!hit)continue
   const old=top.get(d.sessionId)
   const score=hit.score+(d.title?4:0)
