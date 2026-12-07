@@ -83,6 +83,8 @@ npm test
 npm pack
 ```
 
+See the [development notes (Chinese)](docs/development.md) for verified host contracts, cache behavior and test coverage.
+
 When [reporting an issue](https://github.com/Herdeny/dsh-quickfind/issues/new/choose), use a fictional example and omit accounts, private conversations, and credentials.
 
 ## License

@@ -1,6 +1,7 @@
 import {actionFocus,actionEvidence,greetingOnly} from './evidence.mjs'
 import {parsePinyinQuery,pinyinSpans} from './pinyin.mjs'
-import { normal, closeness, literalSpans } from './search.mjs'
+import { normal, closeness, literalSpans, editOne, rxEscape } from './search.mjs'
+export { editOne }
 
 const groups = [
  ['连接','连上','联通','接入','握手','连接不上','连不上','无法连接','connection','connect','handshake','unreachable','offline','离线'],
@@ -51,7 +52,6 @@ const filler=/我想知道|能不能|能否|帮我|想找|找一下|有一次|�
 const wordsRx=/[a-z0-9][a-z0-9_.-]{1,39}/giu
 const canon=s=>normal(s).replace(/\s+/gu,' ')
 const wordList=s=>[...new Set([...s.matchAll(wordsRx)].map(m=>m[0]).filter(w=>!stop.has(w)))]
-const rxEscape=s=>s.replace(/[.*+?^${}()|[\]\\]/gu,'\\$&')
 const compiled=groups.map(row=>new RegExp(row.map(x=>/^[a-z]/u.test(x)?'(?<![a-z0-9])'+rxEscape(x)+'(?![a-z0-9])':rxEscape(x)).sort((a,b)=>b.length-a.length).join('|'),'u'))
 const greetingQuery=/(?:打(?:个|一声)?招呼|问候(?:语)?|寒暄|^说声你好$|^say (?:hello|hi)$|^greeting[s]?$)/u
 const greetingText=/(?:^|[。！？!?，,\s])(?:你好呀?|您好呀?|哈[喽啰囉]|嗨|嘿|大家好|早上好[呀啊哇]?|上午好[呀啊哇]?|下午好[呀啊哇]?|晚上好[呀啊哇]?|晚安[呀啊哦]?|早安[呀啊哦]?|hey|hello|hi|good morning|good evening)(?=$|[。！？!?，,、\s~～])/iu
@@ -62,25 +62,15 @@ function hanBigrams(s) {
  for(const m of s.matchAll(/[\p{Script=Han}]{2,}/gu))for(let i=0;i<m[0].length-1;i++)out.add(m[0].slice(i,i+2))
  return out
 }
-export function editOne(a,b) {
- if(Math.abs(a.length-b.length)>1)return false
- let i=0,j=0,changes=0
- while(i<a.length&&j<b.length){
-  if(a[i]===b[j]){i++;j++;continue}
-  if(++changes>1)return false
-  if(a.length===b.length&&a[i]===b[j+1]&&a[i+1]===b[j]){i+=2;j+=2;continue}
-  if(a.length>=b.length)i++
-  if(b.length>=a.length)j++
- }
- return changes+a.length-i+b.length-j<=1
-}
 export function makeQuery(input) {
  const exact=canon(input).slice(0,240), clean=exact.replace(filler,' ')
- return {exact,focus:actionFocus(clean),greeting:greetingQuery.test(clean.trim()),words:wordList(clean).slice(0,12),grams:[...hanBigrams(clean)].slice(0,28),concepts:concepts(clean), outcome:/解决|搞定|最后|最终|结论|final|resolved|conclusion|what worked/u.test(exact)}
+ const words=wordList(clean).slice(0,12)
+ return {exact,focus:actionFocus(clean),greeting:greetingQuery.test(clean.trim()),words,wordSet:new Set(words),grams:[...hanBigrams(clean)].slice(0,28),concepts:concepts(clean), outcome:/解决|搞定|最后|最终|结论|final|resolved|conclusion|what worked/u.test(exact)}
 }
 export function makeDoc(text,meta={}) {
  const normalized=canon(text)
- return {...meta,text,normalized,words:wordList(normalized).slice(0,220),concepts:concepts(normalized)}
+ // Share the source string when normalization is a no-op to avoid a second copy.
+ return {...meta,text,normalized:normalized===text?text:normalized,words:wordList(normalized).slice(0,220),concepts:concepts(normalized)}
 }
 function rank(q,d){
  if(!q.exact||!d.normalized)return null
@@ -97,11 +87,14 @@ function rank(q,d){
  if(greetingOnly(d.text))return null
  const aliases=q.concepts.filter(c=>d.concepts.includes(c))
  const specific=aliases.filter(c=>!generic.has(c)).length
- const matched=q.words.filter(w=>d.words.includes(w))
+ // One pass over the document words instead of words x query terms.
+ const present=new Set()
+ if(q.words.length)for(const w of d.words)if(q.wordSet.has(w))present.add(w)
+ const matched=q.words.filter(w=>present.has(w))
  let nearest
  if(!matched.length&&q.words.length===1&&q.words[0].length>=4)nearest=d.words.find(w=>editOne(w,q.words[0]))
  else if(matched.length<q.words.length) {
-  const unknown=q.words.find(w=>w.length>=4&&!d.words.includes(w))
+  const unknown=q.words.find(w=>w.length>=4&&!present.has(w))
   if(unknown)nearest=d.words.find(w=>editOne(w,unknown))
  }
  const grams=q.grams.filter(g=>d.normalized.includes(g))

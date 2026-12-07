@@ -84,6 +84,8 @@ npm test
 npm pack
 ```
 
+接口核实依据、索引刷新策略和测试边界见[开发说明](docs/development.md)。
+
 [报告问题](https://github.com/Herdeny/dsh-quickfind/issues/new/choose)时请使用虚构示例，不要上传账号、真实聊天记录或密钥。
 
 ## 许可

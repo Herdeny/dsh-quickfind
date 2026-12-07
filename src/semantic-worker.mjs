@@ -2,6 +2,7 @@ import {parentPort} from 'node:worker_threads'
 import {readFile} from 'node:fs/promises'
 import {fileURLToPath} from 'node:url'
 import {InferenceSession,Tensor,env} from '../vendor/ort/ort.wasm.min.mjs'
+import {encode} from './tokenizer.mjs'
 
 const asset=(p)=>new URL(p,import.meta.url)
 env.wasm.numThreads=1
@@ -18,29 +19,9 @@ async function load(){
  session=await InferenceSession.create(new Uint8Array(model),{executionProviders:['wasm'],graphOptimizationLevel:'all'})
 }
 let loaded
-function encode(text,limit){
- const out=[vocab['[CLS]']]
- const items=text.replace(/[\p{Cc}\p{Cf}]/gu,' ').match(/\p{Script=Han}|[\p{L}\p{N}\p{M}]+|[^\s]/gu)??[]
- for(const word of items){
-  if(out.length>=limit-1)break
-  if(vocab[word]!==undefined){out.push(vocab[word]);continue}
-  if(word.length>100){out.push(vocab['[UNK]']);continue}
-  const pieces=[]
-  for(let i=0;i<word.length;){
-   let j=word.length
-   for(;j>i;j--){if(vocab[(i?'##':'')+word.slice(i,j)]!==undefined)break}
-   if(j===i){pieces.splice(0,pieces.length,vocab['[UNK]']);break}
-   pieces.push(vocab[(i?'##':'')+word.slice(i,j)])
-   i=j
-  }
-  out.push(...pieces.slice(0,limit-1-out.length))
- }
- out.push(vocab['[SEP]'])
- return out
-}
 async function vectors(texts,maxTokens){
  await (loaded??=load())
- const ids=texts.map(t=>encode(t,maxTokens))
+ const ids=texts.map(t=>encode(vocab,t,maxTokens))
  const seq=Math.max(...ids.map(x=>x.length)), n=ids.length
  const input=new BigInt64Array(n*seq),attention=new BigInt64Array(n*seq),type=new BigInt64Array(n*seq)
  for(let i=0;i<n;i++)for(let j=0;j<ids[i].length;j++){input[i*seq+j]=BigInt(ids[i][j]);attention[i*seq+j]=1n}

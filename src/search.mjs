@@ -10,10 +10,11 @@ export function closeness(title, query) {
   if (terms.length > 1 && terms.every(t => a.includes(t))) return 210
   if (/^[a-z0-9_.-]{4,32}$/u.test(b))
     for (const part of a.split(/[^a-z0-9_.-]+/u))
-      if (part.length && similar(part, b)) return 140
+      if (part.length && editOne(part, b)) return 140
   return 0
 }
-function similar(a,b) {
+// True when a and b differ by at most one insertion, deletion, substitution or adjacent swap.
+export function editOne(a,b) {
   if (Math.abs(a.length-b.length)>1) return false
   let i=0, j=0, edits=0
   while(i<a.length && j<b.length) {
@@ -25,6 +26,7 @@ function similar(a,b) {
   }
   return edits+(a.length-i)+(b.length-j)<=1
 }
+export const rxEscape = s => s.replace(/[.*+?^${}()|[\]\\]/gu,'\\$&')
 export function combined(items, hits, query, limit = 20) {
   const list = new Map(Object.values(items).filter(v=>!v.blank&&v.origin!=='subagent').map(v=>[v.id,v]))
   const body = new Map()
@@ -50,7 +52,6 @@ export function combined(items, hits, query, limit = 20) {
 export function literalSpans(text, query) {
   const n = query.trim()
   if(!n) return []
-  const escaped = n.replace(/[.*+?^${}()|[\]\\]/gu,'\\$&')
-  try { return [...text.matchAll(new RegExp(escaped.replace(/\s+/gu,'\\s+'),'giu'))].map(m=>[m.index,m.index+m[0].length]) }
+  try { return [...text.matchAll(new RegExp(rxEscape(n).replace(/\s+/gu,'\\s+'),'giu'))].map(m=>[m.index,m.index+m[0].length]) }
   catch {return []}
 }
