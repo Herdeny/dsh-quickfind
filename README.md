@@ -4,6 +4,7 @@
 [![Tests](https://github.com/Herdeny/dsh-quickfind/actions/workflows/test.yml/badge.svg?branch=main)](https://github.com/Herdeny/dsh-quickfind/actions/workflows/test.yml)
 ![macOS, Windows and Linux](https://img.shields.io/badge/platform-macOS%20%7C%20Windows%20%7C%20Linux-2563eb)
 [![MIT License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+[![开放插件市场](https://img.shields.io/endpoint?url=https%3A%2F%2Fdshopen.org%2Fbadge%2Fdsh-quickfind.json)](https://dshopen.org/zh/plugins/dsh-quickfind/)
 
 [English](README.en.md) · [下载插件](https://github.com/Herdeny/dsh-quickfind/releases/latest) · [安装](#安装)
 
