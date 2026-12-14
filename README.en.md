@@ -29,7 +29,7 @@
 
 ## Install
 
-Download the `dsh-quickfind-*.tgz` package from the [latest release](https://github.com/Herdeny/dsh-quickfind/releases/latest). Replace the example path below with the downloaded file. Requires DSH 0.2.2-rc.5 or a compatible 0.2.x version.
+Download the `dsh-quickfind-*.tgz` package from the [latest release](https://github.com/Herdeny/dsh-quickfind/releases/latest). Replace the example path below with the downloaded file. Supports compatible 0.2.x releases starting at 0.2.2-rc.5, and 0.3.0-rc.1. Other 0.3 builds have not been verified.
 
 | Platform | Install profile | Search shortcuts and controls |
 | --- | --- | --- |
@@ -62,7 +62,7 @@ dsh web
 
 Open the local URL shown by DSH. The sidebar magnifier opens global search; the chat-header magnifier finds text in the current chat. A Linux desktop wrapper using the same DSH client can try the `desktop` profile and the Windows key bindings; third-party wrappers are not verified.
 
-**Verification:** macOS Desktop is tested on-device. Windows and Linux go through OS-specific CI tests for search, shortcuts, the npm package, and offline model inference. The native Windows window and third-party Linux desktop wrappers have not been tested on-device.
+**Verification:** On official macOS Desktop 0.3.0-rc.1, an isolated profile verified the sidebar entry, global shortcut, in-chat Find, pinyin, offline semantic search, and opening results at their matched text. The same Web runtime was checked for message search and rejection of unauthenticated requests. Windows and Linux go through CI for search code and packaging; native windows have not been tested on-device.
 
 ## Privacy and search scope
 

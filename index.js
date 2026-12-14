@@ -2,7 +2,8 @@ import {createPinyinIndex,parsePinyinQuery} from './src/pinyin.mjs'
 import {makeDoc,searchDocs} from './src/rank.mjs'
 import {createSemanticSearch,effectiveQuery} from './src/semantic.mjs'
 export const name='dsh-quickfind'
-export const inject=['connection','sessionQuery']
+// Cordis requires explicit injection for access to the live-session cache stamp.
+export const inject=['connection','sessionQuery','sessions']
 
 const limits={
  sessions:500,scanChars:10_000_000,perSession:80_000,perMessage:6_000,perSessionEvents:180,
